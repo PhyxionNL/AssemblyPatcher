@@ -11,8 +11,6 @@
   <UsingTask AssemblyFile="$(AssemblyPatcher_Assembly)" TaskName="AssemblyPatcher.PatcherTask" />
 
   <Target Name="GetAssemblyPatcherReferencePaths"
-          Inputs="$(MSBuildAllProjects)"
-          Outputs="$(AssemblyPatcher_ManifestFilePath)"
           Returns="@(AssemblyPatcher_InputReferencePath);@(AssemblyPatcher_OutputReferencePath)">
     <ItemGroup>
       <AssemblyPatcher_ReferencePathJoin Include="@(ReferencePath)" AddInternalsVisibleTo="%(AddInternalsVisibleTo.Identity)" MakeUnsealed="%(MakeUnsealed.Identity)" MakeVirtual="%(MakeVirtual.Identity)" MakePublic="%(MakePublic.Identity)" />
@@ -21,15 +19,13 @@
       <AssemblyPatcher_OutputReferencePath Include="@(AssemblyPatcher_InputReferencePath->'$(AssemblyPatcher_IntermediatePath)/%(Filename)%(Extension)')" OriginalItemSpec="%(Identity)" />
     </ItemGroup>
 
-    <WriteLinesToFile File="$(AssemblyPatcher_ManifestFilePath)" Lines="@(AssemblyPatcher_InputReferencePath)" WriteOnlyWhenDifferent="true" Overwrite="true" />
+    <WriteLinesToFile File="$(AssemblyPatcher_ManifestFilePath)" Lines="@(AssemblyPatcher_InputReferencePath)" Overwrite="true" />
   </Target>
 
-  <Target Name="PatchAssemblies"
+  <Target Name="PatchAssemblyFiles"
           DependsOnTargets="GetAssemblyPatcherReferencePaths"
-          AfterTargets="AfterResolveReferences"
-          Inputs="@(AssemblyPatcher_InputReferencePath);$(AssemblyPatcher_ManifestFilePath)"
-          Outputs="@(AssemblyPatcher_OutputReferencePath)"
-          Returns="@(ReferencePath)">
+          Inputs="@(AssemblyPatcher_InputReferencePath);$(MSBuildAllProjects)"
+          Outputs="@(AssemblyPatcher_OutputReferencePath)">
     <PatcherTask SourceReferences="@(ReferencePath)"
                  AssemblyNames="@(AddInternalsVisibleTo)"
                  AttributeAssemblyNames="@(AddInternalsVisibleTo->'%(AssemblyName)')"
@@ -37,6 +33,12 @@
                  MakeVirtual="@(MakeVirtual)"
                  MakePublic="@(MakePublic)"
                  IntermediateOutputPath="$(AssemblyPatcher_IntermediatePath)" />
+  </Target>
+
+  <Target Name="PatchAssemblies"
+          DependsOnTargets="GetAssemblyPatcherReferencePaths;PatchAssemblyFiles"
+          AfterTargets="ResolveAssemblyReferences"
+          Returns="@(ReferencePath)">
     <ItemGroup>
       <ReferencePath Include="@(AssemblyPatcher_OutputReferencePath)" />
       <ReferencePath Remove="@(AssemblyPatcher_OutputReferencePath->'%(OriginalItemSpec)')" />
@@ -53,8 +55,6 @@
   </Target>
 
   <Target Name="GetAssemblyPatcherResolvedFiles"
-          Inputs="$(MSBuildAllProjects)"
-          Outputs="$(AssemblyPatcher_ResolvedFilesManifestFilePath)"
           Returns="@(AssemblyPatcher_InputResolvedFileToPublish);@(AssemblyPatcher_OutputResolvedFileToPublish)">
     <ItemGroup>
       <AssemblyPatcher_ResolvedFileToPublishJoin Include="@(ResolvedFileToPublish)" AddInternalsVisibleTo="%(AddInternalsVisibleTo.Identity)" MakeUnsealed="%(MakeUnsealed.Identity)" MakeVirtual="%(MakeVirtual.Identity)" MakePublic="%(MakePublic.Identity)" />
@@ -63,7 +63,7 @@
       <AssemblyPatcher_OutputResolvedFileToPublish Include="@(AssemblyPatcher_InputResolvedFileToPublish->'$(AssemblyPatcher_IntermediatePath)/%(Filename)%(Extension)')" OriginalItemSpec="%(Identity)" />
     </ItemGroup>
 
-    <WriteLinesToFile File="$(AssemblyPatcher_ResolvedFilesManifestFilePath)" Lines="@(AssemblyPatcher_InputResolvedFileToPublish)" WriteOnlyWhenDifferent="true" Overwrite="true" />
+    <WriteLinesToFile File="$(AssemblyPatcher_ResolvedFilesManifestFilePath)" Lines="@(AssemblyPatcher_InputResolvedFileToPublish)" Overwrite="true" />
   </Target>
 
   <Target Name="PatchPublishAssemblies"
@@ -71,8 +71,8 @@
           AfterTargets="ComputeResolvedFilesToPublishList"
           BeforeTargets="_ComputeResolvedFilesToPublishTypes">
     <ItemGroup>
-      <ResolvedFileToPublish Include="@(AssemblyPatcher_OutputResolvedFileToPublish)" />
       <ResolvedFileToPublish Remove="@(AssemblyPatcher_InputResolvedFileToPublish)" />
+      <ResolvedFileToPublish Include="@(AssemblyPatcher_OutputResolvedFileToPublish)" />
     </ItemGroup>
   </Target>
 
